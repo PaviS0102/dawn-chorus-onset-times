@@ -118,15 +118,14 @@ consolidated_data <- consolidated_data %>%
   rename(., site = site_id)
 
 # checking the distribution of onset times to help decide the family for pglmm
-hist (consolidated_data$relative_onset_times) 
+hist ((consolidated_data$relative_onset_times))
 abline (v = mean(consolidated_data$relative_onset_times))
 
 #PGLMM models: 
-
 #Model 1: Relative onset times ~ trophic niche (adjustment sets: Vegetation structure)
-model1 <- pglmm(relative_onset_times ~ relevel (factor(trophic_niche), ref = 'Herbivore') +
-                 scale (vert_strat) + 
-                 (1 | sp__) + (1|site),
+model1 <- pglmm(relative_onset_times ~ relevel(factor(trophic_niche), ref = 'Herbivore') +
+                scale(vert_strat) + 
+                (1 | sp__) + (1|site),
                 data = consolidated_data, 
                 family = "gaussian", cov_ranef = list(sp = phylo_vcv), REML = TRUE,  verbose = FALSE)
 summary (model1)
@@ -378,7 +377,7 @@ plot(resids6)
 #ggplot(consolidated_data, aes(x= peak_freq, y= relative_onset_times)) +
  # geom_point(shape = 20, size = 5) +
   #geom_abline(intercept = coef(model6)[1],
-  #            slope = coef(model4)[2]) +
+  #            slope = coef(model6)[2]) +
  #labs(y = 'Relative onset times (minutes)', x = 'Peak Frequency (Hz)') +
   #theme_bw() +
   #theme(axis.text.y = element_markdown(family = 'Century Gothic', size = 12),
