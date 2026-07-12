@@ -217,7 +217,6 @@ plot_grid (diagAa, diagAb)
 residsA <- DHARMa::simulateResiduals(modelA, plot = FALSE, ntry = 50)
 plot(residsA)
 
-
 #The models below only have site and species as random effects
 #Model 2: Relative onset times ~ territoriality (adjustment sets: none)
 model2 <- pglmm(relative_onset_times ~ relevel(factor(territoriality), ref = "Non-territorial") + 
