@@ -178,7 +178,7 @@ modelA <- pglmm(onset_signed_sqrt ~ relevel(factor(trophic_niche), ref = 'fng') 
                 (1 | sp__) + (1|site),
                 data = consolidated_data, 
                family = "gaussian", cov_ranef = list(sp = phylo_vcv), REML = TRUE,  verbose = FALSE)
-summary (model1) 
+summary (modelA) 
 
 
 #Model 2: Relative onset times ~ territoriality (adjustment sets: none)
