@@ -131,6 +131,7 @@ model1 <- pglmm(relative_onset_times ~ relevel(factor(trophic_niche), ref = 'fng
                 (1 | sp__) + (1|site),
                 data = consolidated_data, 
                family = "gaussian", cov_ranef = list(sp = phylo_vcv), REML = TRUE,  verbose = FALSE)
+
 summary (model1)
 
 residuals_model1 <- residuals(model1)
@@ -178,13 +179,14 @@ modelA <- pglmm(onset_signed_sqrt ~ relevel(factor(trophic_niche), ref = 'fng') 
                 (1 | sp__) + (1|site),
                 data = consolidated_data, 
                family = "gaussian", cov_ranef = list(sp = phylo_vcv), REML = TRUE,  verbose = FALSE)
-summary (modelA) 
 
+summary (modelA) 
 
 #Model 2: Relative onset times ~ territoriality (adjustment sets: none)
 model2 <- pglmm(relative_onset_times ~ relevel(factor(territoriality), ref = "Non-territorial") + 
                  (1 | sp__) + (1|site), 
                 data = consolidated_data, family = "gaussian", cov_ranef = list(sp = phylo_vcv), REML = TRUE,  verbose = FALSE)
+
 summary(model2)
 
 residuals_model2 <- residuals(model2)
@@ -226,6 +228,13 @@ plot_grid (diag2a, diag2b)
 resids2 <- DHARMa::simulateResiduals(model2, plot = FALSE, ntry = 50)
 plot(resids2)
 
+#Sensitivity analyses
+modelB <- pglmm(onset_signed_sqrt ~ relevel(factor(territoriality), ref = "Non-territorial") + 
+                 (1 | sp__) + (1|site), 
+                data = consolidated_data, family = "gaussian", cov_ranef = list(sp = phylo_vcv), REML = TRUE,  verbose = FALSE)
+
+summary(modelB)
+
 #Model 3: Relative onset times ~ foraging height (adjustment sets: Trophic niche, Vegetation structure)
 model3 <- pglmm(relative_onset_times ~ relevel(factor(foraging_habit), ref = "GRD") +
                 relevel (factor(trophic_niche), ref = 'Herbivore') +
@@ -265,6 +274,15 @@ plot_grid (diag3a, diag3b)
 #3) Checking model residuals using a simulation-based approach by DHARMa package
 resids3 <- DHARMa::simulateResiduals(model3, plot = FALSE, ntry = 50)
 plot(resids3)
+
+#Sensitivity analyses
+model_C <- pglmm(onset_signed_sqrt ~ relevel(factor(foraging_habit), ref = "GRD") +
+                relevel (factor(trophic_niche), ref = 'Herbivore') +
+                 scale (vert_strat) + 
+                 (1 | sp__) + (1|site), 
+                data = consolidated_data, family = "gaussian", cov_ranef = list(sp = phylo_vcv), REML = TRUE,  verbose = FALSE)
+
+summary(modelC)
 
 #Model 4: Relative onset times ~ eye size (adjustment sets: Foraging Height, Vegetation Structure)
 model4 <- pglmm(relative_onset_times ~ ebird_residuals + 
@@ -306,6 +324,15 @@ plot_grid (diag4a, diag4b)
 resids4 <- DHARMa::simulateResiduals(model4, plot = FALSE, ntry = 50)
 plot(resids4)
 
+#Sensitivity analyses
+modelD <- pglmm(onset_signed_sqrt ~ ebird_residuals + 
+                relevel(factor(foraging_habit), ref = "GRD") +
+                scale (vert_strat) + 
+                 (1 | sp__) + (1|site), 
+                data = consolidated_data, family = "gaussian", cov_ranef = list(sp = phylo_vcv), REML = TRUE,  verbose = FALSE) 
+
+summary(modelD)
+
 #Model 5: Relative onset times ~ vegetation structure (adjustment sets: none)
 model5 <- pglmm(relative_onset_times ~ scale (vert_strat) + 
                  (1 | sp__) + (1|site), 
@@ -343,6 +370,13 @@ plot_grid (diag5a, diag5b)
 #3) Checking model residuals using a simulation-based approach by DHARMa package
 resids5 <- DHARMa::simulateResiduals(model5, plot = FALSE, ntry = 50)
 plot(resids5)
+
+#Sensitivity analyses
+modelE <- pglmm(onset_signed_sqrt ~ scale (vert_strat) + 
+                 (1 | sp__) + (1|site), 
+                data = consolidated_data, family = "gaussian", cov_ranef = list(sp = phylo_vcv), REML = TRUE,  verbose = FALSE) 
+
+summary(modelE)
 
 #Model 6: Relative onset times ~ peak frequency (adjustment sets: Vegetation Structure)
 model6 <- pglmm(relative_onset_times ~ scale (peak_freq) + 
@@ -382,6 +416,14 @@ plot_grid (diag6a, diag6b)
 #3) Checking model residuals using a simulation-based approach by DHARMa package
 resids6 <- DHARMa::simulateResiduals(model6, plot = FALSE, ntry = 50)
 plot(resids6)
+
+#Sensitivity analyses
+modelF <- pglmm(onset_signed_sqrt ~ scale (peak_freq) + 
+                  scale (vert_strat) + 
+                 (1 | sp__) + (1|site), 
+                data = consolidated_data, family = "gaussian", cov_ranef = list(sp = phylo_vcv), REML = TRUE,  verbose = FALSE)
+
+summary(modelF)
 ```
 
 ```{r}
