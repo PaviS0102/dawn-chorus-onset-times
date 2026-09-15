@@ -49,12 +49,12 @@ consolidated_data <- read.csv ('results/consolidated_data.csv')
 
 ```{r}
 consolidated_data <- consolidated_data %>%
-  mutate (trophic_niche = case_when (trophic_niche %in% "Aquatic predator" ~ "Predator",
-                                        trophic_niche %in% "Vertivore" ~ "Predator",
-                                        trophic_niche %in% "Invertivore" ~ "Predator",
-                                        trophic_niche %in% "Frugivore" ~ "Herbivore",
-                                        trophic_niche %in% "Nectarivore" ~ "Herbivore",
-                                        trophic_niche %in% "Granivore" ~ "Herbivore", .default = trophic_niche)) %>% #clubbing trophic niche categories
+  mutate (trophic_niche = case_when (trophic_niche %in% "Aquatic predator" ~ "viap",
+                                        trophic_niche %in% "Vertivore" ~ "viap",
+                                        trophic_niche %in% "Invertivore" ~ "viap",
+                                        trophic_niche %in% "Frugivore" ~ "fng",
+                                        trophic_niche %in% "Nectarivore" ~ "fng",
+                                        trophic_niche %in% "Granivore" ~ "fng", .default = trophic_niche)) %>% #here, 'viap' includes vertivore, invertivore, and aquatic predator and 'fng' included frugivore, nectarivore, and granivore.
    filter (foraging_habit != "AER") %>%
   filter (foraging_habit != "AQU")
 ```
@@ -112,19 +112,21 @@ pairs.panels(for_corr[, c(2:9)]) #none of the variables are significantly correl
 ## PGLMM Analyses
 
 ```{r}
-# renaming site and sp columns, and adding an observation-level id
+# renaming site and sp columns
 consolidated_data <- consolidated_data %>% 
   rename(., sp = scientific_name) %>%
-  rename(., site = site_id) %>%
-  mutate(obs_id = row_number())
+  rename(., site = site_id) 
 
 # checking the distribution of onset times to help decide the family for pglmm
 hist ((consolidated_data$relative_onset_times))
 abline (v = mean(consolidated_data$relative_onset_times))
 
-#PGLMM models: 
-#Model 1: Relative onset times ~ trophic niche (adjustment sets: Vegetation structure), Site and Species: Random effects
-model1 <- pglmm(relative_onset_times ~ relevel(factor(trophic_niche), ref = 'Herbivore') +
+# adding a column for transformed variable (signed square root transformation) to be considered for sensitivity analyses
+consolidated_data$onset_signed_sqrt <- sign(consolidated_data$relative_onset_times) * sqrt(abs(consolidated_data$relative_onset_times)) 
+
+#PGLMM models: with site and species as random effects
+#Model 1: Relative onset times ~ trophic niche (adjustment sets: Vegetation structure)
+model1 <- pglmm(relative_onset_times ~ relevel(factor(trophic_niche), ref = 'fng') +
                 scale(vert_strat) + 
                 (1 | sp__) + (1|site),
                 data = consolidated_data, 
@@ -170,54 +172,15 @@ plot_grid (diag1a, diag1b)
 resids1 <- DHARMa::simulateResiduals(model1, plot = FALSE, ntry = 50)
 plot(resids1)
 
-#Model A: Relative onset times ~ trophic niche (adjustment sets: Vegetation structure), Site, Species, and Obs-id: Random effects
-modelA <- pglmm(relative_onset_times ~ relevel(factor(trophic_niche), ref = 'Herbivore') +
+#Sensitivity analyses
+modelA <- pglmm(onset_signed_sqrt ~ relevel(factor(trophic_niche), ref = 'fng') +
                 scale(vert_strat) + 
-                (1 | sp__) + (1|site) + (1|obs_id),
+                (1 | sp__) + (1|site),
                 data = consolidated_data, 
                family = "gaussian", cov_ranef = list(sp = phylo_vcv), REML = TRUE,  verbose = FALSE)
-summary (modelA)
+summary (model1) 
 
-residuals_modelA <- residuals(modelA)
-fitted_valuesA <- fitted(modelA)
 
-#model diagnostics
-#1) Residuals vs fitted values plot to check for non-linear patterns
-diagAa <- data.frame(Fitted = fitted_valuesA, Residuals = residuals_modelA) %>%
-  ggplot(aes(x = Fitted, y = Residuals)) +
-  geom_point(alpha = 0.6, size = 1.5, shape = 20) +
-  geom_smooth(method = "loess", color = "red", se = TRUE) +
-  geom_hline(yintercept = 0, linetype = "dashed", color = "black") +
-  labs(x = "Fitted values", y = "Residuals", 
-       title = "A) Residuals vs Fitted") +
-  theme_classic() +
-  theme(plot.title = element_text(size = 14, face = "bold"),
-    axis.text.y = element_markdown(family = 'Century Gothic', size = 10),
-    axis.text.x = element_text(family = 'Century Gothic', size = 10), 
-    text = element_text(family = 'Century Gothic'), 
-    axis.title = element_text(family = 'Century Gothic', size = 12))
-
-#2) Q-Q plot to check if the residuals are normally distributed
-diagAb <- data.frame(Residuals = residuals_modelA) %>%
-  ggplot(aes(sample = Residuals)) +
-  stat_qq(size = 1.5, alpha = 0.6, shape = 20) +
-  stat_qq_line(color = "red", linewidth = 1.2) +
-  labs(x = "Theoretical quantiles", y = "Sample quantiles",
-       title = "B) Q-Q Plot of Residuals") +
-  theme_classic() +
-  theme(plot.title = element_text(size = 14, face = "bold"),
-    axis.text.y = element_markdown(family = 'Century Gothic', size = 10),
-    axis.text.x = element_text(family = 'Century Gothic', size = 10), 
-    text = element_text(family = 'Century Gothic'), 
-    axis.title = element_text(family = 'Century Gothic', size = 12))
-
-plot_grid (diagAa, diagAb) 
-
-#3) Checking model residuals using a simulation-based approach by DHARMa package
-residsA <- DHARMa::simulateResiduals(modelA, plot = FALSE, ntry = 50)
-plot(residsA)
-
-#The models below only have site and species as random effects
 #Model 2: Relative onset times ~ territoriality (adjustment sets: none)
 model2 <- pglmm(relative_onset_times ~ relevel(factor(territoriality), ref = "Non-territorial") + 
                  (1 | sp__) + (1|site), 
@@ -226,7 +189,6 @@ summary(model2)
 
 residuals_model2 <- residuals(model2)
 fitted_values2 <- fitted(model2)
-
 
 #model diagnostics
 #1) Residuals vs fitted values plot to check for non-linear patterns
