@@ -237,7 +237,7 @@ summary(modelB)
 
 #Model 3: Relative onset times ~ foraging height (adjustment sets: Trophic niche, Vegetation structure)
 model3 <- pglmm(relative_onset_times ~ relevel(factor(foraging_habit), ref = "GRD") +
-                relevel (factor(trophic_niche), ref = 'Herbivore') +
+                relevel (factor(trophic_niche), ref = 'fng') +
                  scale (vert_strat) + 
                  (1 | sp__) + (1|site), 
                 data = consolidated_data, family = "gaussian", cov_ranef = list(sp = phylo_vcv), REML = TRUE,  verbose = FALSE)
@@ -276,8 +276,8 @@ resids3 <- DHARMa::simulateResiduals(model3, plot = FALSE, ntry = 50)
 plot(resids3)
 
 #Sensitivity analyses
-model_C <- pglmm(onset_signed_sqrt ~ relevel(factor(foraging_habit), ref = "GRD") +
-                relevel (factor(trophic_niche), ref = 'Herbivore') +
+modelC <- pglmm(onset_signed_sqrt ~ relevel(factor(foraging_habit), ref = "GRD") +
+                relevel (factor(trophic_niche), ref = 'fng') +
                  scale (vert_strat) + 
                  (1 | sp__) + (1|site), 
                 data = consolidated_data, family = "gaussian", cov_ranef = list(sp = phylo_vcv), REML = TRUE,  verbose = FALSE)
@@ -426,17 +426,55 @@ modelF <- pglmm(onset_signed_sqrt ~ scale (peak_freq) +
 summary(modelF)
 ```
 
+## Plotting the results of the significant model, i.e. model 6 with peak frequency as the predictor 
+
 ```{r}
-#ggplot(consolidated_data, aes(x= peak_freq, y= relative_onset_times)) +
- # geom_point(shape = 20, size = 5) +
-  #geom_abline(intercept = coef(model6)[1],
-  #            slope = coef(model6)[2]) +
- #labs(y = 'Relative onset times (minutes)', x = 'Peak Frequency (Hz)') +
-  #theme_bw() +
-  #theme(axis.text.y = element_markdown(family = 'Century Gothic', size = 12),
-  #  axis.text.x = element_text(family = 'Century Gothic', size = 12), 
-  #  text = element_text(family = 'Century Gothic'), 
-   # axis.title = element_text(family = 'Century Gothic', size = 18, face = 'bold'))
+#creating a dataframe with 100 evenly spaced peak frequency data at which to calculate predictions
+pred_data <- data.frame(
+  peak_freq = seq(
+    min(consolidated_data$peak_freq, na.rm = TRUE), #min peak frequency value, ignore NA
+    max(consolidated_data$peak_freq, na.rm = TRUE), #max peak frequency value, ignore NA
+    length.out = 100))
+
+#standardizing peak frequency values as per the the model specification
+pred_data$peak_scaled <-
+  (pred_data$peak_freq -
+     mean(consolidated_data$peak_freq, na.rm = TRUE)) /
+  sd(consolidated_data$peak_freq, na.rm = TRUE) #essentially scaling the peak frequency values by subtracting mean & dividing by sd
+
+#extracting the fixed effects from the model (model 6)
+fixef_table <- phyr::fixef(model6) #gives a table of estimated values, std error, z score & p value for the intercept & the two fixed effects 
+fixed_ef <- fixef_table$Value #extracting only the fixed-effect coefficients/values
+names(fixed_ef) <- rownames(fixef_table) #this gives the coefficients their names so that the fixed-effect coefficient for peak frequency can be extracted in the following steps
+
+print(fixed_ef)
+
+#calculate the predicted peak relative onset times value for each of the 100 peak frequency values (predicted onset time = intercept + fixed-effect coefficient for peak frequencies*standarized peak frequencies)
+pred_data$predicted <- b["(Intercept)"] + b["scale(peak_freq)"] * pred_data$peak_scaled
+
+summary(pred_data$predicted)
+
+#plotting the observed points & the predicted relationship (while keeping scale (vert_strat) at mean)
+peak_freq_plot <- ggplot() +
+  geom_point(data= consolidated_data, aes(x= peak_freq, y= relative_onset_times), alpha= 0.5, shape= 20,size =5) +
+ geom_line(data = pred_data, aes(x = peak_freq, y = predicted), colour = "red", linewidth = 2) +
+  labs(x = "Peak frequency (Hz)",y = "Relative onset times (mins)") +
+  theme_bw () +
+  theme(text = element_text (family = "Century Gothic"),
+  axis.text =  element_text (size = 14, family = "Century Gothic", colour = "black"),
+  axis.title = element_text (size =20, family = "Century Gothic", colour = "black", face = "bold"))
+
+peak_freq_plot #to inspect the visualization
+
+#to save the plot
+ggsave(peak_freq_plot,
+  filename = "figs/peak_freq_plot.png",  
+  width    = 15,
+  height   = 12,
+  units    = "in",
+  dpi      = 300
+)
+dev.off()
 ```
 
 
