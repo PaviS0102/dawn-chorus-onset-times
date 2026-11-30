@@ -173,7 +173,7 @@ rel_onset_times_boxplot <- ggplot(consolidated_data, aes(x = fct_reorder (common
   coord_flip() +
   theme_bw() +
   scale_x_discrete(labels = setNames(consolidated_data$common_name_styled, consolidated_data$common_name_ordered)) +
-  scale_color_identity(guide = "legend", "Difference between onset times and nautical dawn times", labels = c('between 40 to 60 mins', 'between 20 to 40 mins', 'more than 80 mins', 'between 60 to 80 mins', 'between 0 to 20 mins')) + 
+  scale_color_identity(guide = "legend", "Median relative onset times", labels = c('between 40 to 60 mins', 'between 20 to 40 mins', 'more than 80 mins', 'between 60 to 80 mins', 'between 0 to 20 mins')) + 
   labs(y = 'Relative onset times (minutes)', x = 'Species common name') +
   theme(
     axis.text.y = element_markdown(family = 'Century Gothic', size = 14),
